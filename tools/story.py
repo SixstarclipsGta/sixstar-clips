@@ -127,6 +127,27 @@ def text_png(path, label, text, sub, hud_space):
     im.save(path)
 
 
+def multi_emoji(emo, size):
+    """emoji_img for one or more emoji in a row (e.g. "⚡️✌️"), joined side by side."""
+    parts, cur = [], ""
+    for ch in emo:
+        if ch in "\ufe0f\u200d" or (cur and cur.endswith("\u200d")) or 0x1F3FB <= ord(ch) <= 0x1F3FF:
+            cur += ch
+        else:
+            if cur:
+                parts.append(cur)
+            cur = ch
+    if cur:
+        parts.append(cur)
+    if len(parts) <= 1:
+        return emoji_img(emo, size)
+    ims = [emoji_img(x, size) for x in parts]
+    w = sum(i.width for i in ims) + 6 * (len(ims) - 1); h = max(i.height for i in ims)
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0)); x = 0
+    for i in ims:
+        out.paste(i, (x, (h - i.height) // 2), i); x += i.width + 6
+    return out
+
 def title_png(path, text):
     """One plain white line (wraps to 2-3), TikTok-style, emoji kept at the end, centred above the video."""
     im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
@@ -142,7 +163,7 @@ def title_png(path, text):
             size = sz
             break
     f = ImageFont.truetype(TITLE_FONT, size)
-    ew = emoji_img(emo, int(size * 0.95)).width + 12 if emo else 0
+    ew = multi_emoji(emo, int(size * 0.95)).width + 12 if emo else 0
     lines, cur = [], ""
     for w in words:
         t = (cur + " " + w).strip()
@@ -167,7 +188,7 @@ def title_png(path, text):
             d.text((x + dx, y + dy), l, font=f, fill=(0, 0, 0, 150))
         d.text((x, y), l, font=f, fill=(255, 255, 255, 255))
         if last and emo:
-            e = emoji_img(emo, int(size * 0.95))
+            e = multi_emoji(emo, int(size * 0.95))
             im.paste(e, (int(x + d.textlength(l, font=f) + (12 if l else 0)), y + int(size * 0.08)), e)
         y += lh
     im.save(path)
